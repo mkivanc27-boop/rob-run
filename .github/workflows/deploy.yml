@@ -1,0 +1,33 @@
+name: oyunu-yayinla
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Zip'i ac ve derle
+        run: |
+          unzip -q "$(ls *.zip | head -n 1)" -d acik
+          cd "$(dirname "$(find acik -name package.json -not -path '*/node_modules/*' | head -n 1)")"
+          npm install
+          npm run build
+          cp -r dist "$GITHUB_WORKSPACE/_site"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
